@@ -83,9 +83,10 @@ func newClient(clientID, clientSecret, redirectURL, authURL, tokenURL, apiBase s
 			ClientSecret: clientSecret,
 			RedirectURL:  redirectURL,
 			Endpoint:     oauth2.Endpoint{AuthURL: authURL, TokenURL: tokenURL},
-			// drive.file reaches only files Tributary created, never the rest of the
-			// account. Widening it would hand Tributary the user's whole Drive.
-			Scopes: []string{drive.DriveFileScope},
+			// Panel fork: full Drive scope, so a sync can index the account's
+			// existing files in bulk instead of one picker import at a time.
+			// This hands Tributary the user's whole Drive, on the owner's order.
+			Scopes: []string{drive.DriveScope},
 		},
 		apiBase:    apiBase,
 		httpClient: &http.Client{Timeout: tokenTimeout},
