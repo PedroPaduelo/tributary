@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -268,10 +269,12 @@ func (r *syncRun) importEverything(ctx context.Context, known map[string]fileRec
 		if err != nil {
 			return err
 		}
-		// Outside Tributary's folder is someone's own file. It's in Tributary while it's
-		// tagged, and was removed from Tributary if it isn't.
+		// Outside Tributary's folder is someone's own file. Panel fork: a sync
+		// indexes every such file in bulk (the owner asked for the whole account
+		// indexed at once), except Google-native files, which have no bytes to
+		// open. Imported files are tagged best-effort so they stay indexed.
 		if !inside {
-			if object.Properties[addedTag] == "" {
+			if strings.HasPrefix(object.ContentType, nativeTypePrefix) {
 				continue
 			}
 			added, err := r.s.importObject(ctx, r.userID, r.connectionID, object, nil, true)
@@ -280,6 +283,7 @@ func (r *syncRun) importEverything(ctx context.Context, known map[string]fileRec
 			}
 			if added {
 				result.Added++
+				_ = tagAdded(ctx, r.stored, id)
 			}
 			continue
 		}
